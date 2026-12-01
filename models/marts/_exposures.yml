@@ -1,0 +1,17 @@
+version: 2
+
+exposures:
+  - name: painel_cota_parlamentar
+    label: Para onde vai o dinheiro da cota parlamentar?
+    type: dashboard
+    maturity: low
+    description: >
+      Painel no Power BI com três páginas: visão geral (mart_despesas), ranking de anomalias
+      (mart_deputados e mart_fornecedores) e raio-x do fornecedor (mart_fornecedores e
+      mart_despesas). A ser construído na fase 5.
+    owner:
+      name: Giovanna Malvaso
+    depends_on:
+      - ref('mart_despesas')
+      - ref('mart_deputados')
+      - ref('mart_fornecedores')
