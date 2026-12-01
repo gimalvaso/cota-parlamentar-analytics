@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: mart_despesas
+    description: >
+      OBT de despesas: uma nota por linha, com deputado, partido na data da nota, fornecedor e
+      todos os sinais. Somar só `valor_liquido`. Sinal nulo = não avaliável.
+    data_tests:
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_camara__despesas')
+          config:
+            severity: error   # nota perdida ou duplicada no join muda o total do painel
+    columns:
+      - name: despesa_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: error   # nota duplicada infla o total do painel
+      - name: fornecedor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_fornecedores')
+                field: fornecedor_id
+      - name: partido
+        description: Partido do deputado na data da nota (SCD2). Ver `origem_partido`.
+      - name: documento_exibicao
+        description: CNPJ formatado ou CPF mascarado (***.456.789-**).
+      - name: pontuacao_fornecedor
+        description: Pontuação do fornecedor no ranking (ver mart_fornecedores).
+      - name: fornecedor_em_foco
+        description: Fornecedor com pontuação de `ranking_pontuacao_minima_em_foco` ou mais.
+
+  - name: mart_fornecedores
+    description: >
+      Um fornecedor por linha: cadastro, quanto recebeu e de quem, sinais, pontuação e posição
+      no ranking. CPF sai mascarado em `documento_exibicao`.
+    columns:
+      - name: fornecedor_id
+        description: Hash do documento; chave para o painel, que não recebe o documento.
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: error   # fornecedor repetido duplica as notas no painel
+      - name: documento_fornecedor
+        description: Documento sem máscara, só para joins no dbt. Não vai para o painel.
+      - name: nome_fornecedor
+        description: Nome digitado nas notas, com CPF embutido mascarado (teste assert_sem_cpf_exposto).
+      - name: razao_social
+        description: Razão social na Receita, com CPF embutido mascarado (teste assert_sem_cpf_exposto).
+      - name: pontuacao
+        description: >
+          1 ponto por sinal (empresa recente, exclusivo, CNAE incompatível, nota repetida, fim de
+          semana) e `ranking_peso_cnae_so_secundario` quando o CNAE só bate por um secundário.
+      - name: em_foco
+        description: Pontuação de `ranking_pontuacao_minima_em_foco` ou mais.
+      - name: posicao_ranking
+        description: 1 = mais sinais; no empate, quem recebeu mais.
+        data_tests: [not_null, unique]
+
+  - name: mart_deputados
+    description: >
+      Um deputado por linha (sem lideranças): gasto, comparação com os pares da UF e parte do
+      gasto em fornecedores em foco. Ranking pela parte em foco.
+    columns:
+      - name: deputado_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: error   # deputado repetido duplica no ranking
+      - name: partido_atual
+        description: Partido da nota mais recente do deputado (SCD2).
+      - name: parte_gasto_em_foco
+        description: Parte do gasto que passou por fornecedores em foco.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.0001
+      - name: posicao_ranking
+        description: >
+          1 = maior parte do gasto em fornecedores em foco. Nula para quem tem menos de
+          `sinal_pares_uf_meses_minimos` meses de despesa ou nada em foco.
+        data_tests:
+          - unique
