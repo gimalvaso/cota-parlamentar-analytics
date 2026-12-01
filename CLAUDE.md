@@ -39,18 +39,18 @@ Datas sem fuso ficam como **texto** no raw (o dlt gravaria como UTC e deslocaria
 - [x] Fase 1 — Ingestão (`ingestion/`), testada com 2025: R$ 214 mi, igual ao oficial.
 - [x] Fase 2 — Staging (`models/staging/`): 6 views, staging = raw ao centavo nos 4 anos. Carga 2023–2026: 173.515 / 173.961 / 170.589 / 123.968 notas; R$ 201,2 / 211,4 / 214,5 / 154,6 mi. 2.005 CNPJs consultados cobrem 74,9% do valor pago a PJ.
 - [x] Fase 3 — Intermediate (`models/intermediate/`): SCD2 de partido, perfil do fornecedor, sinais por nota e comparação com os pares da UF. Regras e limites (`vars`) em `docs/decisoes/003-sinais-de-anomalia.md`.
-- [ ] Fase 4 — Marts: OBT de despesas + agregados por deputado e fornecedor, exposures
+- [x] Fase 4 — Marts (`models/marts/`): OBT `mart_despesas`, `mart_deputados` e `mart_fornecedores` com ranking, exposure do painel. Total dos marts = staging ao centavo (teste `error`). Ranking e privacidade em `docs/decisoes/004-ranking-e-privacidade.md`.
 - [ ] Fase 5 — Painel no Power BI (3 páginas: visão geral, ranking de anomalias, raio-x do fornecedor)
 - [ ] Fase 6 — Vitrine: README final, dicionário de métricas, achados, Actions
 
-## O que a Fase 4 precisa saber
+## O que a Fase 5 precisa saber
 
-- **Total ≠ imprensa:** o arquivo anual não traz passagens aéreas emitidas pela Câmara (SIGEPA); o projeto fica ~10% abaixo dos números publicados. Ver `docs/decisoes/002-total-sem-passagens-sigepa.md`.
-- **Somar só `valor_liquido`.** Nota paga em partes repete o `valor_documento` inteiro em cada linha.
-- **Partido vem de `int_despesas_sinais.partido`**, nunca do staging: o arquivo grava o partido atual em todas as notas (23,5% do valor muda de partido com o SCD2).
-- **Sinal nulo ≠ falso.** Nulo é "não avaliável" (CPF, CNPJ não consultado, subcota fora do escopo). A cobertura da Receita é parcial (74,9% do valor pago a PJ).
-- **Sinal sozinho tem falso positivo.** O ranking de anomalias precisa combinar sinais (ex.: empresa recente que atende 14 deputados é menos suspeita que empresa recente e exclusiva).
-- **212 deputados sem cadastro na API** (legislatura 56, janeiro de 2023, R$ 4,85 mi): ficam sem SCD2 e fora da comparação com os pares da UF.
+- **O painel lê três marts:** `mart_despesas` (OBT, uma nota por linha), `mart_deputados` e `mart_fornecedores`. Relacionamento pelo `fornecedor_id` e pelo `deputado_id`; nunca pelo `documento_fornecedor`, que não vai para o painel.
+- **Somar só `valor_liquido`.** Total esperado: R$ 781.613.566,83 (2023 a 2026, sem SIGEPA; avisar na visão geral, decisão 002).
+- **Partido é o da data da nota** (`mart_despesas.partido`); o partido atual do deputado está em `mart_deputados.partido_atual`.
+- **Sinal nulo ≠ falso** no painel: mostrar "não avaliado", não "não".
+- **Ranking:** fornecedores por `posicao_ranking` (pontuação, depois valor); deputados por `posicao_ranking` (parte do gasto em fornecedores em foco). Em foco = pontuação 2 ou mais.
+- **Falta decidir como o Power BI lê os marts:** Parquet exportado ou driver ODBC do DuckDB.
 
 ## Convenções
 
