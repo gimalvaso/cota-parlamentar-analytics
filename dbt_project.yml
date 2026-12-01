@@ -38,5 +38,11 @@ vars:
   sinal_pares_uf_percentil: 0.9          # acima deste percentil dos deputados da mesma UF
   sinal_pares_uf_meses_minimos: 6        # meses com despesa para entrar na comparação
 
+  # Ranking (decisão 004): sinais de nota resumidos no fornecedor e a pontuação que os combina.
+  sinal_fornecedor_nota_repetida_parte_minima: 0.1   # parte do valor do fornecedor em notas repetidas
+  sinal_fornecedor_fim_de_semana_parte_minima: 0.5   # parte do valor avaliável em fim de semana ou feriado
+  ranking_peso_cnae_so_secundario: 0.5               # CNAE compatível só por um secundário: sinal fraco
+  ranking_pontuacao_minima_em_foco: 2                # fornecedor em foco a partir desta pontuação
+
 tests:
   +severity: warn   # só bloqueia o que a política de qualidade promove a error

@@ -103,3 +103,28 @@ models:
         description: >
           Sinal 5: percentil na UF de `sinal_pares_uf_percentil` ou mais. Nulo para quem teve
           menos de `sinal_pares_uf_meses_minimos` meses com despesa.
+
+  - name: int_fornecedores_pontuacao
+    description: >
+      Um fornecedor por linha: sinais de nota resumidos no fornecedor e a pontuação que combina
+      todos os sinais dele. Pesos e cortes em vars; ver decisão 004.
+    columns:
+      - name: documento_fornecedor
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: error   # fornecedor repetido duplica as notas nos marts
+      - name: sinal_nota_repetida
+        description: Ao menos `sinal_fornecedor_nota_repetida_parte_minima` do valor em notas repetidas.
+      - name: sinal_fim_de_semana
+        description: Ao menos `sinal_fornecedor_fim_de_semana_parte_minima` do valor avaliável em fim de semana ou feriado.
+      - name: sinal_cnae_so_secundario
+        description: Alguma nota só é compatível por um CNAE secundário, e nenhuma é incompatível.
+      - name: pontuacao
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 5.5
